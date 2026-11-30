@@ -1,0 +1,25 @@
+# Project Roadmap: NoteNest
+
+## Existing codebase evaluated
+**Todoguiapp** by Amitgajare2: https://github.com/Amitgajare2/Todoguiapp
+
+## Evaluation
+| Criteria | Finding |
+|---|---|
+| Language / libraries | [tkinter, SQLite3] |
+| Last updated | [check the repo's commit date] |
+| Popularity | [stars, forks; I saw 6 stars and 3 commits] |
+| Documentation / comments | [good and runs smooth] |
+| Did it run? | [yes] |
+
+## Findings
+[What it does, what I could reuse, what it lacks for NoteNest]
+
+## Decision
+[borrow ideas from this repo and incorporate my own additional features]
+
+## Roadmap
+- [x] Sprint 1: join the class org, create repo, edit README, evaluate a codebase
+- [x] Sprint 2: to-do list with due dates and priorities
+- [ ] Sprint 3: link tasks to notes
+- [ ] Sprint 4: search and polish
