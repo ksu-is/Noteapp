@@ -6,20 +6,27 @@
 ## Evaluation
 | Criteria | Finding |
 |---|---|
-| Language / libraries | [tkinter, SQLite3] |
-| Last updated | [check the repo's commit date] |
-| Popularity | [stars, forks; I saw 6 stars and 3 commits] |
-| Documentation / comments | [good and runs smooth] |
-| Did it run? | [yes] |
+| Language / libraries | Python with tkinter (GUI) and SQLite3 (storage) |
+| Last updated | November 30, 2026 |
+| License | GPL-3.0 |
+| Popularity | 6 stars, 3 commits |
+| Documentation / comments | Short README that reads like a tutorial |
+| Did it run? | Yes. It ran smoothly with no errors. |
 
 ## Findings
-[What it does, what I could reuse, what it lacks for NoteNest]
+I cloned Todoguiapp, read the code, and ran it myself. The app is simple and straightforward: it does what it claims, and the code is easy to follow. However, it has fewer features than I would like for NoteNest. It is a basic to-do list only, so it has no notes, no due dates or priorities, no search, and no way to link tasks to notes.
 
 ## Decision
-[borrow ideas from this repo and incorporate my own additional features]
+I will use some of its ideas, such as the tkinter layout and how it saves tasks to a database, and combine them with my own ideas. The features I plan to add on my own are:
+- A notes editor with titles and categories
+- Due dates and priority levels for tasks
+- Links from each task back to the note it came from
+- Search across notes and tasks
+
+Because the project is licensed under GPL-3.0, I will write my own code based on its ideas rather than copying its code directly.
 
 ## Roadmap
 - [x] Sprint 1: join the class org, create repo, edit README, evaluate a codebase
-- [x] Sprint 2: to-do list with due dates and priorities
+- [x] Sprint 2: Code and adding notes
 - [ ] Sprint 3: link tasks to notes
 - [ ] Sprint 4: search and polish
