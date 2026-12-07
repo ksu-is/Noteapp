@@ -139,9 +139,13 @@ class NoteNestApp:
             return
         if messagebox.askyesno("Delete", "Delete this note?"):
             self.data["notes"] = [n for n in self.data["notes"] if n["id"] != self.current_id]
+            for t in self.data["tasks"]:
+                if t.get("note_id") == self.current_id:
+                    t["note_id"] = None  # keep the task, but remove the broken link
             save_data(self.data)
             self.new_note()
             self.refresh_list()
+            self.refresh_tasks()
 
     # ---------------- Tasks tab ----------------
     def build_tasks_tab(self, parent):
@@ -175,6 +179,7 @@ class NoteNestApp:
         buttons = tk.Frame(parent)
         buttons.pack(fill="x", padx=10, pady=(0, 10))
         tk.Button(buttons, text="Delete Task", command=self.delete_task).pack(side="right")
+        tk.Button(buttons, text="Open Linked Note", command=self.open_linked_note).pack(side="right", padx=(0, 8))
         tk.Button(buttons, text="Mark Done / Undo", command=self.toggle_task).pack(side="right", padx=(0, 8))
 
         self.refresh_tasks()
@@ -230,6 +235,23 @@ class NoteNestApp:
                 t["done"] = not t["done"]
         save_data(self.data)
         self.refresh_tasks()
+
+    def open_linked_note(self):
+        selection = self.task_tree.selection()
+        if not selection:
+            return
+        task_id = int(selection[0])
+        task = next(t for t in self.data["tasks"] if t["id"] == task_id)
+        note = self.get_note(task.get("note_id"))
+        if note is None:
+            messagebox.showinfo("No linked note", "This task is not linked to a note.")
+            return
+        index = self.data["notes"].index(note)
+        self.notebook.select(0)  # switch to the Notes tab
+        self.listbox.selection_clear(0, "end")
+        self.listbox.selection_set(index)
+        self.listbox.see(index)
+        self.select_note()
 
     def delete_task(self):
         selection = self.task_tree.selection()
