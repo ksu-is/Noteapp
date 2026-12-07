@@ -1,0 +1,221 @@
+import json
+import os
+import tkinter as tk
+from datetime import date, datetime
+from tkinter import messagebox, ttk
+
+DATA_FILE = "notenest_data.json"
+PRIORITY_ORDER = {"High": 0, "Medium": 1, "Low": 2}
+
+
+def load_data():
+    if os.path.exists(DATA_FILE):
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {"notes": [], "tasks": []}
+
+
+def save_data(data):
+    with open(DATA_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2)
+
+
+def task_sort_key(task):
+    # Unfinished tasks first, then earliest due date, then highest priority
+    return (task["done"], task["due"] or "9999-12-31", PRIORITY_ORDER.get(task["priority"], 1))
+
+
+
+class NoteNestApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("NoteNest")
+        self.root.geometry("850x550")
+        self.data = load_data()
+        self.current_id = None
+
+        # Tabs
+        self.notebook = ttk.Notebook(root)
+        self.notebook.pack(fill="both", expand=True)
+        notes_tab = tk.Frame(self.notebook)
+        tasks_tab = tk.Frame(self.notebook)
+        self.notebook.add(notes_tab, text="Notes")
+        self.notebook.add(tasks_tab, text="Tasks")
+
+        self.build_notes_tab(notes_tab)
+        self.build_tasks_tab(tasks_tab)
+
+    # ---------------- Notes tab ----------------
+    def build_notes_tab(self, parent):
+        left = tk.Frame(parent)
+        left.pack(side="left", fill="y", padx=10, pady=10)
+        self.listbox = tk.Listbox(left, width=25, exportselection=False)
+        self.listbox.pack(fill="y", expand=True)
+        self.listbox.bind("<<ListboxSelect>>", self.select_note)
+        tk.Button(left, text="New Note", command=self.new_note).pack(fill="x", pady=(8, 0))
+        tk.Button(left, text="Delete Note", command=self.delete_note).pack(fill="x", pady=(4, 0))
+
+        right = tk.Frame(parent)
+        right.pack(side="right", fill="both", expand=True, padx=10, pady=10)
+        tk.Label(right, text="Title").pack(anchor="w")
+        self.title_var = tk.StringVar()
+        tk.Entry(right, textvariable=self.title_var).pack(fill="x")
+        tk.Label(right, text="Note").pack(anchor="w", pady=(10, 0))
+        self.body = tk.Text(right, wrap="word")
+        self.body.pack(fill="both", expand=True)
+        tk.Button(right, text="Save Note", command=self.save_note).pack(anchor="e", pady=(8, 0))
+
+        self.refresh_list()
+
+    def next_id(self):
+        ids = [n["id"] for n in self.data["notes"]]
+        return max(ids) + 1 if ids else 1
+
+    def refresh_list(self):
+        self.listbox.delete(0, "end")
+        for note in self.data["notes"]:
+            self.listbox.insert("end", note["title"])
+
+    def new_note(self):
+        self.current_id = None
+        self.title_var.set("")
+        self.body.delete("1.0", "end")
+        self.listbox.selection_clear(0, "end")
+
+    def select_note(self, event=None):
+        selection = self.listbox.curselection()
+        if not selection:
+            return
+        note = self.data["notes"][selection[0]]
+        self.current_id = note["id"]
+        self.title_var.set(note["title"])
+        self.body.delete("1.0", "end")
+        self.body.insert("1.0", note["body"])
+
+    def save_note(self):
+        title = self.title_var.get().strip()
+        if not title:
+            messagebox.showwarning("Missing title", "Please give your note a title.")
+            return
+        body = self.body.get("1.0", "end-1c")
+        if self.current_id is None:
+            note = {"id": self.next_id(), "title": title, "body": body}
+            self.data["notes"].append(note)
+            self.current_id = note["id"]
+        else:
+            for note in self.data["notes"]:
+                if note["id"] == self.current_id:
+                    note["title"] = title
+                    note["body"] = body
+        save_data(self.data)
+        self.refresh_list()
+
+    def delete_note(self):
+        if self.current_id is None:
+            return
+        if messagebox.askyesno("Delete", "Delete this note?"):
+            self.data["notes"] = [n for n in self.data["notes"] if n["id"] != self.current_id]
+            save_data(self.data)
+            self.new_note()
+            self.refresh_list()
+
+    # ---------------- Tasks tab ----------------
+    def build_tasks_tab(self, parent):
+        form = tk.Frame(parent)
+        form.pack(fill="x", padx=10, pady=10)
+        tk.Label(form, text="Task").grid(row=0, column=0, sticky="w")
+        self.task_title_var = tk.StringVar()
+        tk.Entry(form, textvariable=self.task_title_var, width=35).grid(row=1, column=0, padx=(0, 8))
+        tk.Label(form, text="Due (YYYY-MM-DD)").grid(row=0, column=1, sticky="w")
+        self.task_due_var = tk.StringVar()
+        tk.Entry(form, textvariable=self.task_due_var, width=14).grid(row=1, column=1, padx=(0, 8))
+        tk.Label(form, text="Priority").grid(row=0, column=2, sticky="w")
+        self.task_priority_var = tk.StringVar(value="Medium")
+        ttk.Combobox(form, textvariable=self.task_priority_var, values=["Low", "Medium", "High"],
+                     state="readonly", width=8).grid(row=1, column=2, padx=(0, 8))
+        tk.Button(form, text="Add Task", command=self.add_task).grid(row=1, column=3)
+
+        self.task_count_var = tk.StringVar()
+        tk.Label(parent, textvariable=self.task_count_var).pack(anchor="w", padx=10)
+
+        self.task_tree = ttk.Treeview(parent, columns=("done", "title", "due", "priority"),
+                                      show="headings", height=14)
+        for col, text, width in [("done", "Done", 60), ("title", "Task", 380),
+                                 ("due", "Due", 110), ("priority", "Priority", 90)]:
+            self.task_tree.heading(col, text=text)
+            self.task_tree.column(col, width=width)
+        self.task_tree.pack(fill="both", expand=True, padx=10, pady=(4, 10))
+        self.task_tree.bind("<Double-1>", self.toggle_task)
+
+        buttons = tk.Frame(parent)
+        buttons.pack(fill="x", padx=10, pady=(0, 10))
+        tk.Button(buttons, text="Delete Task", command=self.delete_task).pack(side="right")
+        tk.Button(buttons, text="Mark Done / Undo", command=self.toggle_task).pack(side="right", padx=(0, 8))
+
+        self.refresh_tasks()
+
+    def refresh_tasks(self):
+        self.task_tree.delete(*self.task_tree.get_children())
+        self.task_tree.tag_configure("overdue", foreground="red")
+        self.task_tree.tag_configure("done", foreground="gray")
+        today = date.today().isoformat()
+        for t in sorted(self.data["tasks"], key=task_sort_key):
+            if t["done"]:
+                tag = "done"
+            elif t["due"] and t["due"] < today:
+                tag = "overdue"
+            else:
+                tag = ""
+            self.task_tree.insert("", "end", iid=str(t["id"]), tags=(tag,),
+                                  values=("Yes" if t["done"] else "No", t["title"], t["due"], t["priority"]))
+        finished = sum(1 for t in self.data["tasks"] if t["done"])
+        self.task_count_var.set(f"{finished} of {len(self.data['tasks'])} tasks done")
+
+    def add_task(self):
+        title = self.task_title_var.get().strip()
+        if not title:
+            messagebox.showwarning("Missing task", "Please type a task first.")
+            return
+        due = self.task_due_var.get().strip()
+        if due:
+            try:
+                datetime.strptime(due, "%Y-%m-%d")
+            except ValueError:
+                messagebox.showwarning("Invalid date", "Use the format YYYY-MM-DD, for example 2026-12-05.")
+                return
+        ids = [t["id"] for t in self.data["tasks"]]
+        task = {"id": max(ids) + 1 if ids else 1, "title": title, "due": due,
+                "priority": self.task_priority_var.get(), "done": False,
+                "note_id": None}  # note_id will link a task to a note in Sprint 3
+        self.data["tasks"].append(task)
+        save_data(self.data)
+        self.refresh_tasks()
+        self.task_title_var.set("")
+        self.task_due_var.set("")
+
+    def toggle_task(self, event=None):
+        selection = self.task_tree.selection()
+        if not selection:
+            return
+        task_id = int(selection[0])
+        for t in self.data["tasks"]:
+            if t["id"] == task_id:
+                t["done"] = not t["done"]
+        save_data(self.data)
+        self.refresh_tasks()
+
+    def delete_task(self):
+        selection = self.task_tree.selection()
+        if not selection:
+            return
+        if messagebox.askyesno("Delete", "Delete this task?"):
+            task_id = int(selection[0])
+            self.data["tasks"] = [t for t in self.data["tasks"] if t["id"] != task_id]
+            save_data(self.data)
+            self.refresh_tasks()
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = NoteNestApp(root)
+    root.mainloop()
