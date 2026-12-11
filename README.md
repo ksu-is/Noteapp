@@ -14,3 +14,4 @@ Students who take notes in several classes and need to keep track of homework an
 1. Install Python 3.
 2. Clone this repo.
 3. Run `python main.py`.
+4. Add any other feautures into code
